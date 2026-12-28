@@ -2,10 +2,6 @@
 #include <string>
 #include <cmath>
 using namespace std;
-// Every matrix uses two 2D arrays: one for real parts and one
-// for imaginary parts. Real numbers have imaginary part = 0.
-// No structs, classes, pointers, stringstreams, or iomanip.
-// ---------- Complex number calculations ----------
 void complexMultiply(float ar, float ai, float br, float bi,
                      float &r, float &im) { r = ar * br - ai * bi; im = ar * bi + ai * br; }
 void complexDivide(float ar, float ai, float br, float bi,
@@ -14,11 +10,8 @@ void complexDivide(float ar, float ai, float br, float bi,
     double d = realB * realB + imagB * imagB; r = (ar * realB + ai * imagB) / d;
     im = (ai * realB - ar * imagB) / d;
 }
-// ---------- Reading input ----------
 bool digit(char c) { return c >= '0' && c <= '9'; }
 bool space(char c) { return c == ' ' || c == '\t' || c == '\r'; }
-// Convert a string to float using only loops and arithmetic.
-// Also accepts numbers such as -2.5, .5, and 1e-3.
 bool readFloat(string s, float &result) {
     int n = s.length();
     if(n == 0) return false;
@@ -34,7 +27,6 @@ bool readFloat(string s, float &result) {
         }
     }
     if(digits == 0) return false;
-    // Optional scientific notation.
     if(i < n && (s[i] == 'e' || s[i] == 'E')) {
         i++; int exponent = 0;
         int expSign = 1; int expDigits = 0;
@@ -56,7 +48,6 @@ bool readImaginary(string s, float &im) {
     if(s == "-") { im = -1; return true; }
     return readFloat(s, im);
 }
-// Examples: 5, -2.5, i, -i, 2i, 3+2i, 3-2i.
 bool readNumber(string s, float &r, float &im) {
     r = 0; im = 0;
     int n = s.length();
@@ -78,7 +69,6 @@ bool readMatrix(string s, float r[100][100], float im[100][100],
     if(n < 3 || s[0] != '[' || s[n-1] != ']') return false;
     rows = 0; cols = 0;
     int col = 0; string token = "";
-    // Read the characters between the two brackets.
     for(int i = 1; i < n; i++) {
         char c = s[i];
         if(space(c) || c == ';' || c == ']') {
@@ -107,14 +97,11 @@ bool readPower(string s, int &p) {
     while(i < n) {
         if(!digit(s[i])) return false;
         int d = s[i] - '0';
-        // Prevent integer overflow.
         if(p > (2147483647 - d) / 10) return false;
         p = p * 10 + d; i++;
     }
     return p > 0;
 }
-// ---------- Printing output ----------
-// Round to four decimal places, without iomanip.
 double roundFour(double x) {
     if(x >= 1000000000 || x <= -1000000000) return x;
     int sign = 1;
@@ -158,7 +145,6 @@ void printMatrix(float r[100][100], float im[100][100],
     }
     cout << "]";
 }
-// ---------- Matrix operations ----------
 bool addSubtract(float ar[100][100], float ai[100][100],
                  float br[100][100], float bi[100][100],
                  float cr[100][100], float ci[100][100],
@@ -202,7 +188,6 @@ bool power(float ar[100][100], float ai[100][100],
     if(rows != cols || p <= 0) return false;
     float baseR[100][100], baseI[100][100]; float tempR[100][100], tempI[100][100];
     copyMatrix(ar, ai, baseR, baseI, rows, cols); identityMatrix(cr, ci, rows);
-    // Repeated squaring: uses ordinary multiplication and a while loop.
     while(p > 0) {
         if(p % 2 == 1) {
             multiplication(cr, ci, baseR, baseI, tempR, tempI,
@@ -232,14 +217,12 @@ void swapRows(float r[100][100], float im[100][100],
         im[row1][j] = im[row2][j]; im[row2][j] = temp;
     }
 }
-// Choose the largest available pivot to reduce rounding errors.
 int findPivot(float r[100][100], float im[100][100], int n, int k) {
     int best = k;
     for(int i = k+1; i < n; i++)
         if(hypot(r[i][k], im[i][k]) > hypot(r[best][k], im[best][k])) best = i;
     return best;
 }
-// Gauss-Jordan: find the inverse and determinant with the same row operations.
 bool eliminate(float ar[100][100], float ai[100][100],
                float cr[100][100], float ci[100][100],
                int n, float &dr, float &di, bool needInverse) {
@@ -253,15 +236,12 @@ bool eliminate(float ar[100][100], float ai[100][100],
         float pr = r[k][k], pi = im[k][k], tr, ti;
         if(!needInverse) { complexMultiply(dr, di, pr, pi, tr, ti); dr = tr; di = ti; }
         if(needInverse) {
-            // Normalize the pivot row of A and the identity matrix.
             for(int j = 0; j < n; j++) {
                 complexDivide(r[k][j], im[k][j], pr, pi, tr, ti); r[k][j] = tr; im[k][j] = ti;
                 complexDivide(cr[k][j], ci[k][j], pr, pi, tr, ti); cr[k][j] = tr; ci[k][j] = ti;
             }
             r[k][k] = 1; im[k][k] = 0;
         }
-        // For determinant, eliminate only below the pivot;
-        // for inverse, eliminate all other rows.
         int start = k + 1;
         if(needInverse) start = 0;
         for(int i = start; i < n; i++) {
@@ -297,7 +277,6 @@ bool division(float ar[100][100], float ai[100][100],
     if(!inverse(br, bi, invR, invI, rb, cb)) return false;
     return multiplication(ar, ai, invR, invI, cr, ci, ra, ca, rb, cb);
 }
-// ---------- Main function ----------
 int main() {
     float A_real[100][100], A_imag[100][100]; float B_real[100][100], B_imag[100][100];
     float C_real[100][100], C_imag[100][100]; int ra, ca, rb, cb, rc, cc;
